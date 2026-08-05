@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: ankane/pgvector:v0.5.1
+    container_name: gravityos_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: gravityos
+      POSTGRES_PASSWORD: gravityos_secure_pass
+      POSTGRES_DB: gravityos_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gravityos -d gravityos_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  physics-engine:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.physics
+    container_name: gravityos_physics
+    restart: always
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: 4001
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: gravityos_backend
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://gravityos:gravityos_secure_pass@postgres:5432/gravityos_db
+      PHYSICS_SERVICE_URL: http://physics-engine:4001
+      AI_SERVICE_URL: http://ai-service:8000
+      JWT_SECRET: super_secret_jwt_key_gravityos_2026_prod
+    depends_on:
+      postgres:
+        condition: service_healthy
+      physics-engine:
+        condition: service_started
+
+  ai-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ai
+    container_name: gravityos_ai
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      DATABASE_URL: postgresql://gravityos:gravityos_secure_pass@postgres:5432/gravityos_db
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    container_name: gravityos_web
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
