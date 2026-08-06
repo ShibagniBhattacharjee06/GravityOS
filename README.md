@@ -126,28 +126,6 @@ $$\frac{A_{\text{hub}}}{A_{\text{rim}}} = \exp\left( \frac{\rho \cdot v^2}{2 \cd
 
 ---
 
-## ⚡ Quick Start (Local Development)
-
-```bash
-# 1. Clone Repository & Set Up Environment Template
-cd /Users/shibagni/Documents/GravityOS
-cp .env.example .env
-
-# 2. Build Shared Package & Monorepo
-pnpm --filter @gravityos/shared build
-
-# 3. Launch Platform Microservices
-pnpm dev # or npm start inside apps/web
-```
-
-Access endpoints:
-- 🌐 **GravityOS 2.0 Web Platform**: `http://localhost:3000`
-- 🔐 **Clerk Sign-In Route**: `http://localhost:3000/sign-in`
-- 📑 **Backend API OpenAPI Docs**: `http://localhost:4000/api/v1/docs`
-- 🩺 **Physics Engine Health Check**: `http://localhost:4001/health`
-
----
-
 ## 🚀 Future Scope & Roadmap
 
 <div align="center">
