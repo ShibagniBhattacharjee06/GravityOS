@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="https://upload.wikimedia.org/wikipedia/commons/e/e0/Rotating_space_station.gif" alt="Rotating Space Habitat Torus" width="100%" max-height="400px" style="border-radius: 12px; object-fit: cover;" />
+  <img src="https://media.giphy.com/media/xuXFiMG61JUHztFBnE/giphy.gif" alt="Deep Space Orbit" width="100%" max-height="380px" style="border-radius: 12px; object-fit: cover;" />
 
   # 🪐 GravityOS
 
@@ -35,7 +35,7 @@ This project demonstrates deep expertise across aerospace engineering, computer 
 ## 🌟 Why GravityOS is Important & A New Concept in the Market
 
 <div align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/f/f3/Stanford_Torus.gif" alt="Stanford Torus Space Habitat" width="80%" style="border-radius: 10px;" />
+  <img src="https://upload.wikimedia.org/wikipedia/commons/e/e0/Rotating_space_station.gif" alt="Rotating Space Habitat Torus" width="80%" style="border-radius: 10px;" />
 </div>
 
 ### 🚀 The Problem & Necessity
@@ -58,6 +58,10 @@ Before **GravityOS**, aerospace engineers had to choose between static, non-bio-
 ---
 
 ## 📐 Core Physics & Mathematical Formulas Used
+
+<div align="center">
+  <img src="https://media.giphy.com/media/xT9IgzoKnwFNmISR8I/giphy.gif" alt="Space Mechanics Animation" width="80%" style="border-radius: 10px;" />
+</div>
 
 GravityOS evaluates rotating space structures using exact aerospace equations:
 
@@ -88,18 +92,6 @@ $$\frac{A_{\text{hub}}}{A_{\text{rim}}} = \exp\left( \frac{\rho \cdot v^2}{2 \cd
 - **Maximum Rotation Rate**: $\text{RPM} \le 4.0$ (prevents motion sickness & vestibulo-ocular disorientation)
 - **Maximum Head-to-Foot Gradient**: $\Delta g \le 15\%$
 - **Target Artificial Gravity**: $0.38g$ (Mars equivalent) to $1.0g$ (Earth equivalent)
-
----
-
-## 🎬 5-Minute Pitch Demo Script
-
-| Time | Action | What to Show / Say |
-| :--- | :--- | :--- |
-| **Minute 1** | **Landing Page** | Open `http://localhost:3000`. Frame the problem: *"Long-duration space missions cause bone density loss. Crewed Mars habitats require artificial gravity."* |
-| **Minute 2** | **Sign In & Dashboard** | Click **"Get Started"**, sign in with Clerk, land on `👋 Welcome back, Shibagni`. Click **"+ New Space Project"**. |
-| **Minute 3** | **Project Wizard & 3D Viewport** | 4-step wizard: Select **Mars Transfer**, Crew Size **8**, Target Gravity **0.38g**. Click **"Generate Habitat"**. Show the photorealistic 3D rotating torus in orbit around Mars with the docked Starship spacecraft. Move the **Radius slider** and click **"Run Simulation"**. |
-| **Minute 4** | **Engineering Copilot** | Open the bottom-right **"💬 Engineering Copilot"**. Ask: *"Why is my comfort score high?"* Show the cited response referencing NASA-STD-3001 Vol 2. |
-| **Minute 5** | **Client PDF Report** | Click **"Reports & Export"** $\rightarrow$ **"Export Client PDF Report"**. Show the formal engineering report ready for client presentation. |
 
 ---
 
@@ -157,6 +149,10 @@ Access endpoints:
 ---
 
 ## 🚀 Future Scope & Roadmap
+
+<div align="center">
+  <img src="https://media.giphy.com/media/26n6WywJyh39n1pBu/giphy.gif" alt="Deep Space Exploration" width="80%" style="border-radius: 10px;" />
+</div>
 
 - 🥽 **Immersive WebXR / VR Inspection Mode**: Walk inside the rotating habitat module in virtual reality to test ergonomics and crew movement under simulated Coriolis effects.
 - 🔬 **Finite Element Analysis (FEA) Integration**: Real-time stress heatmaps on structural tethers and inflatable module walls.
