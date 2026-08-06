@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="https://media.giphy.com/media/l3vR1v87N97QeH27m/giphy.gif" alt="GravityOS Orbital View" width="100%" max-height="360px" style="border-radius: 12px; object-fit: cover;" />
+  <img src="https://upload.wikimedia.org/wikipedia/commons/e/e0/Rotating_space_station.gif" alt="Rotating Space Habitat Torus" width="100%" max-height="400px" style="border-radius: 12px; object-fit: cover;" />
 
   # 🪐 GravityOS
 
@@ -19,10 +19,23 @@
 
 ---
 
+## 🛠️ Key Skills & Domain Expertise Applied
+
+This project demonstrates deep expertise across aerospace engineering, computer graphics, and production full-stack AI development:
+
+- 🛰️ **Bio-Astronautics & Space Physics Systems**: Centripetal gravity modeling ($a_c = \omega^2 r$), 3D Coriolis force vector distribution, head-to-foot gravity gradients, hoop stress structural mechanics, and **NASA-STD-3001** human comfort compliance.
+- 🎨 **3D Computer Graphics & WebGL**: Three.js orbital viewports, PBR metallic materials, directional orbital lighting, docked spacecraft models (`Starship 🚀`), preset camera switching, and real-time canvas screenshot generation.
+- 🧠 **Multi-Agent AI Systems & RAG**: Vector embedding search with `pgvector`, FastAPI microservice architecture, multi-agent AI copilot orchestration (Mission Planner, Design Reviewer, Provenance Engine) delivering evidence-cited responses.
+- ⚛️ **Modern Full-Stack & Monorepo Architecture**: Next.js 14 (App Router), React 18, TypeScript, TailwindCSS, Zustand state management, Clerk OAuth authentication, PNPM monorepo workspace (`packages/shared`).
+- 🗄️ **Systems Engineering & Data Persistence**: Express.js REST API microservice, PostgreSQL database design, JWT authentication, request tracing middleware, and printable client PDF report generators (`pdfkit`).
+- 🐳 **DevOps & Infrastructure Containerization**: Multi-container Docker Compose setup, GitHub Actions CI/CD workflows, environment isolation, and automated testing suites (Jest, Vitest, PyTest).
+
+---
+
 ## 🌟 Why GravityOS is Important & A New Concept in the Market
 
 <div align="center">
-  <img src="https://media.giphy.com/media/26n6WywJyh39n1pBu/giphy.gif" alt="Space Habitat Rotation" width="80%" style="border-radius: 10px;" />
+  <img src="https://upload.wikimedia.org/wikipedia/commons/f/f3/Stanford_Torus.gif" alt="Stanford Torus Space Habitat" width="80%" style="border-radius: 10px;" />
 </div>
 
 ### 🚀 The Problem & Necessity
@@ -34,7 +47,7 @@ Long-duration microgravity ($0g$) causes severe physiological degradation in ast
 For crewed transit to Mars (6-9 months each way) or long-term deep-space stations, **artificial gravity generated via continuous rotation is an essential survival mechanism**.
 
 ### 💡 Breakthrough Market Concept
-Before **GravityOS**, aerospace engineers had to choose between static, non-bio-aware CAD tools (SolidWorks, ANSYS) or disconnected scripts.
+Before **GravityOS**, aerospace engineers had to choose between static, non-bio-aware CAD tools (SolidWorks, ANSYS) or disconnected mathematical scripts.
 
 **GravityOS introduces a brand-new concept to the aerospace industry:**
 - 🧬 **Bio-Astronautics First CAD**: Integrates **NASA-STD-3001** crew comfort limits directly into the structural CAD design loop.
@@ -45,10 +58,6 @@ Before **GravityOS**, aerospace engineers had to choose between static, non-bio-
 ---
 
 ## 📐 Core Physics & Mathematical Formulas Used
-
-<div align="center">
-  <img src="https://media.giphy.com/media/xT9IgzoKnwFNmISR8I/giphy.gif" alt="Physics & Orbit Visualization" width="80%" style="border-radius: 10px;" />
-</div>
 
 GravityOS evaluates rotating space structures using exact aerospace equations:
 
@@ -148,10 +157,6 @@ Access endpoints:
 ---
 
 ## 🚀 Future Scope & Roadmap
-
-<div align="center">
-  <img src="https://media.giphy.com/media/3o7vDQK9Xwz4e5M4ve/giphy.gif" alt="Future Exploration" width="80%" style="border-radius: 10px;" />
-</div>
 
 - 🥽 **Immersive WebXR / VR Inspection Mode**: Walk inside the rotating habitat module in virtual reality to test ergonomics and crew movement under simulated Coriolis effects.
 - 🔬 **Finite Element Analysis (FEA) Integration**: Real-time stress heatmaps on structural tethers and inflatable module walls.
