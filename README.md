@@ -1,26 +1,59 @@
 # GravityOS
 
-> **Engineering the Future of Artificial Gravity**
+> **Engineering the Future of Artificial Gravity**  
+> **Created & Developed by Shibagni Bhattacharjee**
 
-GravityOS is an AI-assisted space engineering platform for designing, simulating, and evaluating rotating space habitats for Moon, Mars, and deep-space missions. Designed using publicly available engineering principles and **NASA-STD-3001** bio-astronautics standards where applicable, GravityOS combines a deterministic multi-module physics calculation engine with an **Engineering Copilot** that explains simulation results and evaluates crew comfort.
-
----
-
-## Pitch & Core Mission Statement
-
-> *"GravityOS is an AI-assisted engineering platform for designing and evaluating rotating space habitats. It combines deterministic physics simulations with an engineering copilot that explains simulation results, helping engineers explore habitat designs more efficiently."*
+GravityOS is a pioneering AI-assisted space engineering platform for designing, simulating, and evaluating rotating space habitats for Moon, Mars, and deep-space missions. Designed using rigorous aerospace engineering principles and **NASA-STD-3001** bio-astronautics standards, GravityOS combines a deterministic multi-module physics calculation engine with an **Engineering Copilot** that explains simulation results, evaluates crew comfort, and generates client-ready technical reports.
 
 ---
 
-## Key Features & Capabilities
+## 🌟 Why GravityOS is Important & A New Concept in the Market
 
-- **High-Precision Multi-Module Physics Engine**: Deterministic centripetal acceleration ($a_c = \omega^2 r$), Coriolis vector distribution, head-to-foot gravity gradients, hoop stress ($\sigma = \rho v^2$), and tether tension.
-- **Cinematic 3D Three.js Orbit Viewport**: Photorealistic space viewport featuring orbiting planets (Mars/Earth), PBR metallic materials, directional sunlight, docked Starship spacecraft (`🚀`), camera presets (`Orbit`, `Top`, `Side`, `Front`), and PNG screenshot export.
-- **Canva-Style Simplified Designer**: 3 essential controls for beginners (Radius, Target Gravity level, Material) with 20 advanced parameters available under a toggle.
-- **Engineering Copilot with Provenance**: Multi-agent AI assistant referencing NASA-STD-3001 standards with strict evidence citations (`"Based on Simulation #482 and NASA-STD-3001..."`).
-- **Git-Style CAD Versioning & Autosave**: Immutable design versions ($v1, v2, v3$), branch management (`main`, `experimental-tether`), and team collaboration threads.
-- **Industry-Grade Authentication**: Integrated Clerk authentication (`@clerk/nextjs`) supporting Google, GitHub, and email sign-in with session management.
-- **Client-Ready PDF Engineering Reports**: Printable PDF report generator complete with executive summary, metrics table, NASA compliance verdict, and AI recommendations.
+### 🚀 The Problem & Importance
+Long-duration exposure to microgravity ($0g$) causes severe physiological degradation in astronauts—including **1.5% bone mineral density loss per month**, muscle atrophy, cardiovascular deconditioning, visual impairment (SANS), and immune dysfunction. For crewed transit to Mars (6-9 months each way) or long-term orbital habitats, **artificial gravity generated via continuous habitat rotation is an absolute physiological necessity**.
+
+### 💡 Breakthrough Market Concept
+Before GravityOS, space habitat designers had to choose between heavy, non-bio-aware CAD tools (SolidWorks, ANSYS) or isolated mathematical scripts that lacked human factors integration. 
+
+GravityOS introduces a **brand-new concept to the aerospace industry**:
+1. **Bio-Astronautics First Architecture**: Integrates **NASA-STD-3001** crew comfort limits directly into the structural CAD design loop.
+2. **Deterministic Physics Engine**: Real-time centripetal acceleration, Coriolis force vectors, structural hoop stress, and head-to-foot gravity gradient calculations.
+3. **AI Engineering Copilot with Provenance**: Multi-agent RAG system referencing verified bio-astronautics standards with strict evidence citations for every design recommendation.
+4. **Cinematic 3D Web Environment**: Real-time Three.js orbital visualization with interactive parametric controls (Canva-style simplified interface + 20+ advanced physics toggles).
+
+---
+
+## 📐 Core Physics & Mathematical Formulas Used
+
+GravityOS evaluates rotating space structures using exact aerospace equations:
+
+### 1. Centripetal Artificial Gravity
+The artificial gravity $a_c$ experienced at radius $r$ rotating at angular velocity $\omega$ (rad/s) or tangential velocity $v$ (m/s):
+$$a_c = \omega^2 \cdot r = \frac{v^2}{r}$$
+
+Rotation speed in RPM (Revolutions Per Minute):
+$$\text{RPM} = \frac{30}{\pi} \cdot \sqrt{\frac{g_{\text{target}} \cdot 9.80665}{r}}$$
+
+### 2. Coriolis Acceleration Vector
+Apparent acceleration experienced by crew members moving inside a rotating frame with relative velocity vector $\vec{v}'$:
+$$\vec{a}_{\text{Coriolis}} = -2 \left( \vec{\omega} \times \vec{v}' \right)$$
+
+### 3. Head-to-Foot Gravity Gradient
+The percentage difference in artificial gravity between an astronaut's feet ($r$) and head ($r - h$, where $h \approx 1.8\text{ m}$):
+$$\Delta g = \frac{g_{\text{feet}} - g_{\text{head}}}{g_{\text{feet}}} \times 100\% = \frac{h}{r} \times 100\%$$
+
+### 4. Structural Hoop Stress
+Tensile stress $\sigma$ induced in the outer rim shell due to rotation at rim velocity $v$ and material density $\rho$:
+$$\sigma = \rho \cdot v^2 = \rho \cdot \omega^2 \cdot r^2$$
+
+### 5. Tapered Tether Structural Ratio
+Cross-sectional area ratio between tether hub $A_{\text{hub}}$ and rim attachment $A_{\text{rim}}$ for mass optimization under allowable material stress $\sigma_{\text{allowable}}$:
+$$\frac{A_{\text{hub}}}{A_{\text{rim}}} = \exp\left( \frac{\rho \cdot v^2}{2 \cdot \sigma_{\text{allowable}}} \right)$$
+
+### 6. NASA Bio-Astronautics Human Comfort Limits (NASA-STD-3001)
+- **Maximum Rotation Rate**: $\text{RPM} \le 4.0$ (prevents motion sickness & vestibulo-ocular disorientation)
+- **Maximum Head-to-Foot Gradient**: $\Delta g \le 15\%$
+- **Target Artificial Gravity**: $0.38g$ (Mars equivalent) to $1.0g$ (Earth equivalent)
 
 ---
 
@@ -36,7 +69,7 @@ GravityOS is an AI-assisted space engineering platform for designing, simulating
 
 ---
 
-## Microservices Architecture
+## 🏗️ Microservices Architecture
 
 ```
                   +-------------------------------------------------------+
@@ -67,7 +100,7 @@ GravityOS is an AI-assisted space engineering platform for designing, simulating
 
 ---
 
-## Quick Start (Local Development)
+## ⚡ Quick Start (Local Development)
 
 ```bash
 # 1. Clone Repository & Set Up Environment Template
@@ -89,7 +122,7 @@ Access endpoints:
 
 ---
 
-## Project Documentation Index
+## 📑 Project Documentation Index
 
 - [System Architecture Specification](ARCHITECTURE.md)
 - [REST API Reference & OpenAPI Endpoints](API.md)
@@ -101,7 +134,8 @@ Access endpoints:
 
 ---
 
-## License & Compliance Note
+## 👨‍💻 Created & Authored By
 
-Designed using publicly available engineering principles and NASA standards where applicable.  
-Copyright © 2026 GravityOS Aerospace Platform. All rights reserved.
+**Shibagni Bhattacharjee**  
+*Creator & Chief Architect of GravityOS*  
+Designed using aerospace physics principles and NASA bio-astronautics standards.
