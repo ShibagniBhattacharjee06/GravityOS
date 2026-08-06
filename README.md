@@ -1,7 +1,5 @@
 <div align="center">
 
-  <img src="https://media.giphy.com/media/xuXFiMG61JUHztFBnE/giphy.gif" alt="Deep Space Orbit" width="100%" max-height="380px" style="border-radius: 12px; object-fit: cover;" />
-
   # 🪐 GravityOS
 
   ### *Engineering the Future of Artificial Gravity & Space Habitats*
@@ -34,10 +32,6 @@ This project demonstrates deep expertise across aerospace engineering, computer 
 
 ## 🌟 Why GravityOS is Important & A New Concept in the Market
 
-<div align="center">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/e/e0/Rotating_space_station.gif" alt="Rotating Space Habitat Torus" width="80%" style="border-radius: 10px;" />
-</div>
-
 ### 🚀 The Problem & Necessity
 Long-duration microgravity ($0g$) causes severe physiological degradation in astronauts:
 - **1.0% to 1.5% bone mineral density loss per month**
@@ -58,10 +52,6 @@ Before **GravityOS**, aerospace engineers had to choose between static, non-bio-
 ---
 
 ## 📐 Core Physics & Mathematical Formulas Used
-
-<div align="center">
-  <img src="https://media.giphy.com/media/xT9IgzoKnwFNmISR8I/giphy.gif" alt="Space Mechanics Animation" width="80%" style="border-radius: 10px;" />
-</div>
 
 GravityOS evaluates rotating space structures using exact aerospace equations:
 
@@ -127,10 +117,6 @@ $$\frac{A_{\text{hub}}}{A_{\text{rim}}} = \exp\left( \frac{\rho \cdot v^2}{2 \cd
 ---
 
 ## 🚀 Future Scope & Roadmap
-
-<div align="center">
-  <img src="https://media.giphy.com/media/26n6WywJyh39n1pBu/giphy.gif" alt="Deep Space Exploration" width="80%" style="border-radius: 10px;" />
-</div>
 
 - 🥽 **Immersive WebXR / VR Inspection Mode**: Walk inside the rotating habitat module in virtual reality to test ergonomics and crew movement under simulated Coriolis effects.
 - 🔬 **Finite Element Analysis (FEA) Integration**: Real-time stress heatmaps on structural tethers and inflatable module walls.
