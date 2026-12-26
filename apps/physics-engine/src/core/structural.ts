@@ -2,6 +2,11 @@ import { STRUCTURAL_MATERIALS, StructuralMaterial } from '@gravityos/shared';
 
 export interface StructuralAnalysisOutput {
   materialName: string;
+  /** Rotational (shell self-mass) hoop stress, MPa */
+  rotationalStressMPa: number;
+  /** Cabin pressure hoop stress sigma = P r_tube / t, MPa */
+  pressureStressMPa: number;
+  /** Total hoop stress = rotational + pressure, MPa */
   hoopStressMPa: number;
   tetherTensionKN: number;
   totalCentripetalForceKN: number;
@@ -16,6 +21,11 @@ export class StructuralDynamics {
   static calculateHoopStressMPa(densityKgM3: number, tangentialVelocityMs: number): number {
     const stressPascals = densityKgM3 * Math.pow(tangentialVelocityMs, 2);
     return stressPascals / 1e6; // Convert Pa to MPa
+  }
+
+  /** Thin-wall pressure vessel hoop stress sigma = P * r / t (MPa); r is the radius of the pressurised tube, not the ring */
+  static calculatePressureStressMPa(pressureKPa: number, tubeRadiusMeters: number, thicknessMeters: number): number {
+    return thicknessMeters > 0 ? (pressureKPa * 1000 * tubeRadiusMeters) / thicknessMeters / 1e6 : Infinity;
   }
 
   /**
@@ -47,12 +57,17 @@ export class StructuralDynamics {
     omega: number,
     materialKey: string,
     spokeCount: number,
-    payloadMassTons: number
+    payloadMassTons: number,
+    hullThicknessMeters: number = 0.15,
+    cabinPressureKPa: number = 101.325,
+    tubeRadiusMeters: number = 5.25
   ): StructuralAnalysisOutput {
     const material: StructuralMaterial =
       STRUCTURAL_MATERIALS[materialKey] || STRUCTURAL_MATERIALS.CARBON_FIBER_COMPOSITE;
 
-    const hoopStress = this.calculateHoopStressMPa(material.densityKgM3, tangentialVelocityMs);
+    const rotationalStress = this.calculateHoopStressMPa(material.densityKgM3, tangentialVelocityMs);
+    const pressureStress = this.calculatePressureStressMPa(cabinPressureKPa, tubeRadiusMeters, hullThicknessMeters);
+    const hoopStress = rotationalStress + pressureStress;
     const tether = this.calculateTetherTension(payloadMassTons, omega, radiusMeters, spokeCount);
 
     const allowableStressMPa = material.yieldStrengthMPa / material.safetyFactor;
@@ -60,6 +75,8 @@ export class StructuralDynamics {
 
     return {
       materialName: material.name,
+      rotationalStressMPa: rotationalStress,
+      pressureStressMPa: pressureStress,
       hoopStressMPa: hoopStress,
       tetherTensionKN: tether.tetherTensionKN,
       totalCentripetalForceKN: tether.totalCentripetalForceKN,

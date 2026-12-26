@@ -1,0 +1,21 @@
+FROM node:20-alpine AS build
+RUN corepack enable
+WORKDIR /repo
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.json ./
+COPY packages/shared packages/shared
+COPY apps/web apps/web
+RUN pnpm install --frozen-lockfile --filter @gravityos/web...
+RUN pnpm --filter @gravityos/shared build && pnpm --filter @gravityos/web build
+
+FROM node:20-alpine
+RUN corepack enable
+WORKDIR /repo
+ENV NODE_ENV=production
+COPY --from=build /repo /repo
+USER node
+EXPOSE 3000
+WORKDIR /repo/apps/web
+CMD ["pnpm", "start"]

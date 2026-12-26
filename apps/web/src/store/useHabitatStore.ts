@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { analyzeHabitat, HabitatAnalysis } from '../lib/api';
 
 export interface HabitatDesignParams {
   radiusMeters: number;
@@ -65,6 +67,9 @@ interface HabitatStoreState {
   showAdvancedDetails: boolean;
   design: HabitatDesignParams;
   telemetry: SimulationTelemetry | null;
+  analysis: HabitatAnalysis | null;
+  analysisStatus: 'idle' | 'running' | 'error';
+  analysisError: string | null;
   savedVersions: SavedVersionCommit[];
   recentProjects: RecentProjectItem[];
 
@@ -76,17 +81,21 @@ interface HabitatStoreState {
   toggleAdvancedDetails: () => void;
   setDesignParam: <K extends keyof HabitatDesignParams>(key: K, value: HabitatDesignParams[K]) => void;
   setTelemetry: (telemetry: SimulationTelemetry) => void;
+  analyze: () => Promise<void>;
+  loadDesign: (patch: Partial<HabitatDesignParams>, name?: string) => void;
   saveCurrentVersion: (commitName?: string) => void;
   restoreVersion: (versionId: string) => void;
   openProject: (projectId: string) => void;
   loadPresetArchitecture: (presetKey: 'STANFORD_TORUS' | 'ONEILL_CYLINDER' | 'VON_BRAUN' | 'MARS_CYCLER') => void;
 }
 
-export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
+let inflight: AbortController | null = null;
+
+export const useHabitatStore = create<HabitatStoreState>()(persist((set, get) => ({
   activeProjectName: 'Shibagni Lunar & Mars Cycler',
   activeMissionName: 'Lunar Transfer Primary',
   activeVersionName: 'v1.0-baseline',
-  activeWorkspace: 'HABITAT_DESIGNER',
+  activeWorkspace: 'MISSION_DESIGNER',
   unitSystem: 'SI_METRIC',
   themeMode: 'DARK',
   showOnboarding: false,
@@ -105,25 +114,11 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
     commitMessage: 'v1.0 Baseline Mars Transfer Station',
   },
 
-  telemetry: {
-    gravityG: 0.38,
-    rpm: 1.77,
-    tangentialVelocityMs: 20.11,
-    gravityGradientRatio: 0.0169,
-    hoopStressMPa: 2.0,
-    tetherTensionKN: 1850,
-    safetyMarginFactor: 3.6,
-    comfortScore: 98,
-    comfortZone: 'OPTIMAL',
-    bearingFrictionPowerKW: 18.5,
-    solarPowerGeneratedKW: 420,
-    eclssPowerNeededKW: 180,
-    radiationShieldingGcm2: 28.5,
-    crewApparentWeightKg: 30.4,
-    bloodPressureGradientKPa: 1.34,
-    muscleBoneLossStatus: 'NO MUSCLE OR BONE LOSS (PREVENTED)',
-    dizzinessNauseaStatus: 'NO DIZZINESS OR MOTION SICKNESS',
-  },
+  telemetry: null,
+
+  analysis: null,
+  analysisStatus: 'idle',
+  analysisError: null,
 
   savedVersions: [
     {
@@ -185,6 +180,46 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
     })),
   setTelemetry: (telemetry) => set({ telemetry }),
 
+  loadDesign: (patch, name) => {
+    set((st) => ({
+      design: { ...st.design, ...patch },
+      ...(name ? { activeProjectName: name } : {}),
+      activeWorkspace: 'HABITAT_DESIGNER',
+    }));
+    void get().analyze();
+  },
+
+  analyze: async () => {
+    inflight?.abort();
+    const ctl = (inflight = new AbortController());
+    const d = get().design;
+    set({ analysisStatus: 'running', analysisError: null });
+    try {
+      const a = await analyzeHabitat({
+        radiusMeters: d.radiusMeters, rpm: d.rpm, materialKey: d.materialKey, spokeCount: d.spokeCount,
+        payloadMassTons: d.payloadMassTons, crewCapacity: d.crewCapacity, hullThicknessCm: d.hullThicknessCm,
+        solarPanelAreaSqM: d.solarPanelAreaSqM,
+      }, ctl.signal);
+      set({
+        analysis: a, analysisStatus: 'idle',
+        telemetry: {
+          gravityG: a.gravityG, rpm: a.rpm, tangentialVelocityMs: a.tangentialVelocityMs,
+          gravityGradientRatio: a.gravityGradientRatio, hoopStressMPa: a.hoopStressMPa,
+          tetherTensionKN: a.tetherTensionKN, safetyMarginFactor: a.safetyMarginFactor,
+          comfortScore: a.comfortScore, comfortZone: a.comfortZone,
+          bearingFrictionPowerKW: a.bearingFrictionPowerKW, solarPowerGeneratedKW: a.solarPowerGeneratedKW,
+          eclssPowerNeededKW: a.eclssPowerNeededKW, radiationShieldingGcm2: a.radiationShieldingGcm2,
+          crewApparentWeightKg: a.crewApparentWeightKg, bloodPressureGradientKPa: a.bloodPressureGradientKPa,
+          muscleBoneLossStatus: a.gravityG >= 0.3 ? 'WITHIN PREFERRED RANGE (>= 0.3 g)' : 'BELOW 0.3 g: NO HUMAN DATA ON BONE/MUSCLE PRESERVATION',
+          dizzinessNauseaStatus: a.rpm <= 4 ? 'WITHIN COMFORT LIMIT (<= 4 RPM)' : 'ABOVE 4 RPM COMFORT LIMIT',
+        },
+      });
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      set({ analysisStatus: 'error', analysisError: e?.message || 'Analysis failed' });
+    }
+  },
+
   saveCurrentVersion: (commitName) => {
     const state = get();
     const verCount = state.savedVersions.length + 1;
@@ -233,6 +268,7 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
           materialKey: found.materialKey,
         },
       });
+      void get().analyze();
     }
   },
 
@@ -249,6 +285,7 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
           rpm: found.rpm,
         },
       });
+      void get().analyze();
     }
   },
 
@@ -270,25 +307,6 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
             solarPanelAreaSqM: 150000,
             commitMessage: 'Stanford Torus Benchmark',
           },
-          telemetry: {
-            gravityG: 1.0,
-            rpm: 1.0,
-            tangentialVelocityMs: 94.25,
-            gravityGradientRatio: 0.002,
-            hoopStressMPa: 24.5,
-            tetherTensionKN: 45000,
-            safetyMarginFactor: 4.2,
-            comfortScore: 99,
-            comfortZone: 'OPTIMAL',
-            bearingFrictionPowerKW: 120,
-            solarPowerGeneratedKW: 25000,
-            eclssPowerNeededKW: 12000,
-            radiationShieldingGcm2: 65.0,
-            crewApparentWeightKg: 80.0,
-            bloodPressureGradientKPa: 3.52,
-            muscleBoneLossStatus: 'NO MUSCLE OR BONE LOSS (EARTH NORMAL 1.0G)',
-            dizzinessNauseaStatus: 'NO DIZZINESS (1.0 RPM VESTIBULAR SAFE ZONE)',
-          },
         });
         break;
 
@@ -308,25 +326,6 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
             solarPanelAreaSqM: 500000,
             commitMessage: "O'Neill Cylinder Benchmark",
           },
-          telemetry: {
-            gravityG: 1.0,
-            rpm: 0.53,
-            tangentialVelocityMs: 177.5,
-            gravityGradientRatio: 0.0005,
-            hoopStressMPa: 48.0,
-            tetherTensionKN: 120000,
-            safetyMarginFactor: 5.0,
-            comfortScore: 100,
-            comfortZone: 'OPTIMAL',
-            bearingFrictionPowerKW: 450,
-            solarPowerGeneratedKW: 85000,
-            eclssPowerNeededKW: 35000,
-            radiationShieldingGcm2: 95.0,
-            crewApparentWeightKg: 80.0,
-            bloodPressureGradientKPa: 3.52,
-            muscleBoneLossStatus: 'NO MUSCLE OR BONE LOSS (EARTH NORMAL 1.0G)',
-            dizzinessNauseaStatus: 'NO DIZZINESS (ULTRA-LOW 0.53 RPM)',
-          },
         });
         break;
 
@@ -345,25 +344,6 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
             hullThicknessCm: 10,
             solarPanelAreaSqM: 1800,
             commitMessage: 'Von Braun Wheel Benchmark',
-          },
-          telemetry: {
-            gravityG: 0.33,
-            rpm: 2.0,
-            tangentialVelocityMs: 15.9,
-            gravityGradientRatio: 0.024,
-            hoopStressMPa: 1.4,
-            tetherTensionKN: 950,
-            safetyMarginFactor: 3.2,
-            comfortScore: 94,
-            comfortZone: 'OPTIMAL',
-            bearingFrictionPowerKW: 12.0,
-            solarPowerGeneratedKW: 320,
-            eclssPowerNeededKW: 140,
-            radiationShieldingGcm2: 18.0,
-            crewApparentWeightKg: 26.4,
-            bloodPressureGradientKPa: 1.16,
-            muscleBoneLossStatus: 'NO MUSCLE LOSS (0.33G THRESHOLD SATISFIED)',
-            dizzinessNauseaStatus: 'NO DIZZINESS (2.0 RPM SAFE ZONE)',
           },
         });
         break;
@@ -385,27 +365,16 @@ export const useHabitatStore = create<HabitatStoreState>((set, get) => ({
             solarPanelAreaSqM: 2400,
             commitMessage: 'Mars Cycler Benchmark',
           },
-          telemetry: {
-            gravityG: 0.38,
-            rpm: 1.77,
-            tangentialVelocityMs: 20.11,
-            gravityGradientRatio: 0.0169,
-            hoopStressMPa: 2.0,
-            tetherTensionKN: 1850,
-            safetyMarginFactor: 3.6,
-            comfortScore: 98,
-            comfortZone: 'OPTIMAL',
-            bearingFrictionPowerKW: 18.5,
-            solarPowerGeneratedKW: 420,
-            eclssPowerNeededKW: 180,
-            radiationShieldingGcm2: 28.5,
-            crewApparentWeightKg: 30.4,
-            bloodPressureGradientKPa: 1.34,
-            muscleBoneLossStatus: 'NO MUSCLE OR BONE LOSS (PREVENTED)',
-            dizzinessNauseaStatus: 'NO DIZZINESS OR MOTION SICKNESS',
-          },
         });
         break;
     }
+    void get().analyze();
   },
+}), {
+  name: 'gravityos-store',
+  partialize: (s) => ({
+    design: s.design, savedVersions: s.savedVersions, activeProjectName: s.activeProjectName,
+    activeMissionName: s.activeMissionName, activeVersionName: s.activeVersionName,
+    unitSystem: s.unitSystem, themeMode: s.themeMode,
+  }),
 }));

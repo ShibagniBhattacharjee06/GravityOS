@@ -8,6 +8,7 @@ import { authRoutes } from './routes/auth.routes.js';
 import { projectRoutes } from './routes/project.routes.js';
 import { missionRoutes } from './routes/mission.routes.js';
 import { habitatRoutes } from './routes/habitat.routes.js';
+import { computeRoutes } from './routes/compute.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import { ApiResponse } from './utils/response.js';
 
@@ -16,12 +17,12 @@ dotenv.config();
 const app = express();
 
 app.use(cors({
-  origin: '*',
+  origin: (process.env.CORS_ORIGINS || 'http://localhost:3000').split(','),
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id'],
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 app.use(requestIdMiddleware);
 
 const PORT = process.env.PORT || 4000;
@@ -79,6 +80,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/projects', projectRoutes);
 app.use('/api/v1/missions', missionRoutes);
 app.use('/api/v1/habitats', habitatRoutes);
+app.use('/api/v1', computeRoutes);
 
 app.use(errorHandler);
 

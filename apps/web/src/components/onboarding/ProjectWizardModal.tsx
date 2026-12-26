@@ -1,4 +1,5 @@
 'use client';
+import { NumberInput } from '../ui/kit';
 
 import React, { useState } from 'react';
 import { useHabitatStore } from '../../store/useHabitatStore';
@@ -123,12 +124,11 @@ export const ProjectWizardModal: React.FC = () => {
 
                 <div className="linear-card px-6 py-3 border border-slate-800 text-center min-w-[180px]">
                   <div className="text-[10px] text-slate-400 font-medium uppercase">Crew Members</div>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
+                  <NumberInput
+                    min={1}
+                    max={100}
                     value={crewSize}
-                    onChange={(e) => setCrewSize(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                    onCommit={(v) => setCrewSize(Math.round(v))}
                     className="w-full bg-transparent text-center text-3xl font-extrabold text-blue-400 font-numeric outline-none"
                   />
                 </div>

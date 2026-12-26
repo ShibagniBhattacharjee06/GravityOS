@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 import os
 
@@ -19,8 +19,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -54,8 +54,8 @@ def health():
 class AdviceRequest(BaseModel):
     simulationRunId: str
     habitatVersion: str
-    radiusMeters: float
-    rpm: float
+    radiusMeters: float = Field(..., gt=0)
+    rpm: float = Field(..., gt=0)
     gravityG: float
     comfortScore: float
     warnings: List[str] = []
@@ -75,8 +75,7 @@ def advise_engineering(req: AdviceRequest):
 # Agent 2: RAG Knowledge Retrieval Endpoint
 @app.get("/api/v1/ai/rag/search")
 def search_rag(query: str = Query(..., min_length=2), top_k: int = 3):
-    results = KnowledgeRetrievalAgent.search_knowledge_base(query, top_k)
-    return {"query": query, "results": results}
+    return {"query": query, **KnowledgeRetrievalAgent.search_knowledge_base(query, top_k)}
 
 # Agent 3: Executive Report Writer Endpoint
 class ReportRequest(BaseModel):
@@ -87,26 +86,29 @@ class ReportRequest(BaseModel):
 
 @app.post("/api/v1/ai/report")
 def generate_report(req: ReportRequest):
-    return ReportWriterAgent.generate_executive_report(
-        project_name=req.projectName,
-        mission_name=req.missionName,
-        habitat_version=req.habitatVersion,
-        simulation_data=req.simulationData
-    )
+    try:
+        return ReportWriterAgent.generate_executive_report(
+            project_name=req.projectName,
+            mission_name=req.missionName,
+            habitat_version=req.habitatVersion,
+            simulation_data=req.simulationData
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 # Agent 4: Mission Planner Endpoint
 @app.get("/api/v1/ai/plan-mission", response_model=ProvenancedResponse)
-def plan_mission(missionType: str = "MARS_TRANSFER", targetG: float = 0.38):
+def plan_mission(missionType: str = "MARS_TRANSFER", targetG: float = Query(0.38, gt=0, le=2)):
     return MissionPlannerAgent.plan_mission_habitat(missionType, targetG)
 
 # Agent 5: Design Reviewer (Version Comparison) Endpoint
 class VersionComparisonRequest(BaseModel):
     versionANumber: int
-    versionARadius: float
-    versionARpm: float
+    versionARadius: float = Field(..., gt=0)
+    versionARpm: float = Field(..., gt=0)
     versionBNumber: int
-    versionBRadius: float
-    versionBRpm: float
+    versionBRadius: float = Field(..., gt=0)
+    versionBRpm: float = Field(..., gt=0)
 
 @app.post("/api/v1/ai/compare-versions", response_model=ProvenancedResponse)
 def compare_versions(req: VersionComparisonRequest):

@@ -1,19 +1,23 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
+
 class DocumentReference(BaseModel):
-    sourceDoc: str = Field(..., description="Name of reference document (e.g. NASA-STD-3001 Vol 2)")
-    section: Optional[str] = Field(None, description="Section code or page number")
-    chunkId: Optional[str] = Field(None, description="Database UUID chunk reference")
+    sourceDoc: str = Field(..., description="Name of reference document")
+    section: Optional[str] = Field(None, description="Section or page, only if verified")
+    chunkId: Optional[str] = Field(None, description="kb_documents UUID the text was retrieved from")
+
 
 class ProvenanceMetadata(BaseModel):
-    simulationRunId: Optional[str] = Field(None, description="ID of calculated simulation run")
-    habitatVersion: Optional[str] = Field(None, description="Habitat design version (e.g. v3.4)")
-    agencyStandardApplied: str = Field("NASA-STD-3001", description="Agency standard referenced")
+    simulationRunId: Optional[str] = None
+    habitatVersion: Optional[str] = None
+    agencyStandardApplied: str = "NASA-STD-3001 (planning limits)"
+    method: str = Field("deterministic-rules", description="How the answer was produced")
     supportingReferences: List[DocumentReference] = Field(default_factory=list)
 
+
 class ProvenancedResponse(BaseModel):
-    recommendation: str = Field(..., description="Actionable AI engineering recommendation")
-    reasoning: str = Field(..., description="Deterministic physics-grounded explanation")
-    confidenceScore: float = Field(..., ge=0.0, le=1.0, description="Confidence score between 0.0 and 1.0")
+    recommendation: str
+    reasoning: str
+    confidenceScore: float = Field(..., ge=0.0, le=1.0, description="1.0 = closed-form calculation; lower = heuristic")
     provenance: ProvenanceMetadata

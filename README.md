@@ -21,7 +21,7 @@
 
 This project demonstrates deep expertise across aerospace engineering, computer graphics, and production full-stack AI development:
 
-- 🛰️ **Bio-Astronautics & Space Physics Systems**: Centripetal gravity modeling ($a_c = \omega^2 r$), 3D Coriolis force vector distribution, head-to-foot gravity gradients, hoop stress structural mechanics, and **NASA-STD-3001** human comfort compliance.
+- 🛰️ **Bio-Astronautics & Space Physics Systems**: Centripetal gravity modeling ($a_c = \omega^2 r$), 3D Coriolis force vector distribution, head-to-foot gravity gradients, hoop stress structural mechanics, and human-comfort limits (4 RPM, 15% gradient; literature-based planning values, not verbatim NASA-STD-3001 requirements).
 - 🎨 **3D Computer Graphics & WebGL**: Three.js orbital viewports, PBR metallic materials, directional orbital lighting, docked spacecraft models (`Starship 🚀`), preset camera switching, and real-time canvas screenshot generation.
 - 🧠 **Multi-Agent AI Systems & RAG**: Vector embedding search with `pgvector`, FastAPI microservice architecture, multi-agent AI copilot orchestration (Mission Planner, Design Reviewer, Provenance Engine) delivering evidence-cited responses.
 - ⚛️ **Modern Full-Stack & Monorepo Architecture**: Next.js 14 (App Router), React 18, TypeScript, TailwindCSS, Zustand state management, Clerk OAuth authentication, PNPM monorepo workspace (`packages/shared`).
@@ -85,6 +85,18 @@ $$\frac{A_{\text{hub}}}{A_{\text{rim}}} = \exp\left( \frac{\rho \cdot v^2}{2 \cd
 
 ---
 
+## ✅ Implementation Status
+
+| Area | State |
+| :--- | :--- |
+| Mission Designer: destination environments, candidate synthesis, failure pre-mortem, Monte Carlo risk, cyber-physical attack scenarios, spoof detector, reproducible design ledger | Implemented in `apps/physics-engine/src/core`, 19 tests |
+| Physics engine (gravity, gradient, Coriolis, rotational + pressure hoop stress, tether load, power, shielding, design checks) | Implemented, 7 tests |
+| Backend `/api/v1/physics/*`, `/api/v1/ai/*` | Proxies to the services, with timeout and 502 handling |
+| Web designer | Calls the backend for every analysis; no client-side fake numbers |
+| AI service | Deterministic rule-based agents (no LLM yet); keyword search over `kb_documents`; 8 tests |
+| Persistence | Designs and versions saved in browser storage; backend project/mission/habitat CRUD exists but the web app is not connected to it yet (Clerk vs JWT auth unresolved) |
+| RAG embeddings, FEA, WebXR, OpenUSD/STEP export | Not implemented |
+
 ## 🏗️ Microservices Architecture
 
 ```
@@ -99,7 +111,7 @@ $$\frac{A_{\text{hub}}}{A_{\text{rim}}} = \exp\left( \frac{\rho \cdot v^2}{2 \cd
                   |  Auth (JWT/OAuth) | Missions | Habitats | Versions    |
                   +-------------+--------------------+--------------------+
                                 |                    |
-          Internal REST / gRPC  |                    | Internal REST
+          Internal REST         |                    | Internal REST
                                 v                    v
    +------------------------------------+  +-----------------+------------------+
    |   Physics & Human Factors Engine   |  |     AI Advisory Service (FastAPI)  |

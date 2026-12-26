@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useHabitatStore } from '../../store/useHabitatStore';
-import { useUser } from '@clerk/nextjs';
+import { useAppUser as useUser } from '../../lib/auth';
 import { Rocket, Plus, Clock, Globe, ArrowRight, ShieldCheck, Activity, Award } from 'lucide-react';
 
 export const DashboardWorkspace: React.FC = () => {

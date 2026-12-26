@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: ankane/pgvector:v0.5.1
@@ -7,10 +5,10 @@ services:
     restart: always
     environment:
       POSTGRES_USER: gravityos
-      POSTGRES_PASSWORD: gravityos_secure_pass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: gravityos_db
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ../database/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -27,9 +25,10 @@ services:
     container_name: gravityos_physics
     restart: always
     ports:
-      - "4001:4001"
+      - "127.0.0.1:4001:4001"
     environment:
       PORT: 4001
+      NODE_ENV: production
 
   backend:
     build:
@@ -38,13 +37,16 @@ services:
     container_name: gravityos_backend
     restart: always
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     environment:
       PORT: 4000
-      DATABASE_URL: postgresql://gravityos:gravityos_secure_pass@postgres:5432/gravityos_db
+      DATABASE_URL: postgresql://gravityos:${POSTGRES_PASSWORD}@postgres:5432/gravityos_db
       PHYSICS_SERVICE_URL: http://physics-engine:4001
       AI_SERVICE_URL: http://ai-service:8000
-      JWT_SECRET: super_secret_jwt_key_gravityos_2026_prod
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,10 +60,11 @@ services:
     container_name: gravityos_ai
     restart: always
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       PORT: 8000
-      DATABASE_URL: postgresql://gravityos:gravityos_secure_pass@postgres:5432/gravityos_db
+      CORS_ORIGINS: http://localhost:3000
+      DATABASE_URL: postgresql://gravityos:${POSTGRES_PASSWORD}@postgres:5432/gravityos_db
       OPENAI_API_KEY: ${OPENAI_API_KEY}
     depends_on:
       postgres:
@@ -71,12 +74,13 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile.web
+      args:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+          NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
     container_name: gravityos_web
     restart: always
     ports:
-      - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+      - "127.0.0.1:3000:3000"
     depends_on:
       - backend
 

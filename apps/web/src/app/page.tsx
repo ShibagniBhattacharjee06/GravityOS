@@ -9,6 +9,7 @@ import { Header } from '../components/navigation/Header';
 import { ProjectWizardModal } from '../components/onboarding/ProjectWizardModal';
 import { GuidedTutorial } from '../components/tutorial/GuidedTutorial';
 import { FloatingAICopilot } from '../components/copilot/FloatingAICopilot';
+import { MissionDesignerWorkspace } from '../components/workspaces/MissionDesignerWorkspace';
 import { DashboardWorkspace } from '../components/workspaces/DashboardWorkspace';
 import { HabitatDesignerWorkspace } from '../components/workspaces/HabitatDesignerWorkspace';
 import { SimulationWorkspace } from '../components/workspaces/SimulationWorkspace';
@@ -31,6 +32,8 @@ export default function AppMainPage() {
 
   const renderActiveWorkspace = () => {
     switch (activeWorkspace) {
+      case 'MISSION_DESIGNER':
+        return <MissionDesignerWorkspace />;
       case 'DASHBOARD':
         return <DashboardWorkspace />;
       case 'HABITAT_DESIGNER':
@@ -44,12 +47,12 @@ export default function AppMainPage() {
       case 'REPORTS':
         return <ReportsWorkspace />;
       default:
-        return <DashboardWorkspace />;
+        return <MissionDesignerWorkspace />;
     }
   };
 
   return (
-    <div className="flex min-h-screen bg-[#090a0f] text-slate-100 font-sans relative select-none">
+    <div className="flex flex-col lg:flex-row min-h-screen bg-[#04060c] text-slate-100 font-sans relative">
       {/* 4-Step Project Wizard Modal */}
       <ProjectWizardModal />
 
@@ -62,7 +65,7 @@ export default function AppMainPage() {
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
-        <main className="flex-1 overflow-y-auto">{renderActiveWorkspace()}</main>
+        <main className="flex-1 overflow-y-auto pb-20">{renderActiveWorkspace()}</main>
       </div>
     </div>
   );

@@ -1,50 +1,37 @@
-from app.agents.provenance import ProvenancedResponse, ProvenanceMetadata, DocumentReference
+from app.agents.provenance import ProvenanceMetadata, DocumentReference
+from app.agents import physics
+
 
 class ReportWriterAgent:
-    """
-    Specialized AI Agent: Report Writer
-    Generates executive summaries and markdown design review documentation.
-    """
+    """Builds a markdown review from the supplied simulation data only."""
+
     @staticmethod
-    def generate_executive_report(
-        project_name: str,
-        mission_name: str,
-        habitat_version: str,
-        simulation_data: dict
-    ) -> dict:
-        markdown_content = f"""# Executive Design Review: {project_name} - {mission_name}
+    def generate_executive_report(project_name, mission_name, habitat_version, simulation_data: dict) -> dict:
+        r, rpm = simulation_data.get("radiusMeters"), simulation_data.get("rpm")
+        if not r or not rpm:
+            raise ValueError("simulationData needs radiusMeters and rpm")
+        a = physics.assess(float(r), float(rpm))
+        score = simulation_data.get("comfortScore")
+        checks = simulation_data.get("checks") or []
+        lines = [f"- [{c.get('severity')}] {c.get('label')}: {c.get('value'):.2f} {c.get('unit')} (limit {c.get('limit')})" for c in checks]
+        md = f"""# Design Review: {project_name} - {mission_name}
 
-## 1. Habitat Overview
-- **Design Version**: {habitat_version}
-- **Target Radius**: {simulation_data.get('radiusMeters', 100)} meters
-- **Rotation Speed**: {simulation_data.get('rpm', 3.0)} RPM
-- **Computed Gravity**: {simulation_data.get('gravityG', 1.0)}g Earth Equivalent
+## Habitat
+- Version: {habitat_version}
+- Radius: {float(r):.1f} m
+- Rotation: {float(rpm):.2f} RPM
+- Gravity: {a['gravity_g']:.2f} g
+- Comfort score: {score if score is not None else 'n/a'}/100
 
-## 2. Compliance Evaluation against NASA-STD-3001
-The habitat design iteration **{habitat_version}** achieved a comfort score of **{simulation_data.get('comfortScore', 95)}/100**.
+## Findings
+{chr(10).join(lines) if lines else '- No detailed checks supplied.'}
+- Head-to-foot gradient: {a['gradient'] * 100:.1f}% (limit {physics.GRADIENT_MAX * 100:.0f}%)
+{chr(10).join('- ISSUE: ' + i for i in a['issues'])}
 
-### Key Observations
-- Head-to-foot hydrostatic gravity gradient is within the 15% comfort boundary.
-- Rotation rate of {simulation_data.get('rpm', 3.0)} RPM eliminates over 95% of vestibular cross-coupling illusions.
-
----
-*Report generated automatically by GravityOS AI Advisory Service.*
+*Generated from supplied simulation data. Limits are literature-based planning values.*
 """
-
-        provenance = ProvenanceMetadata(
-            simulationRunId=simulation_data.get('simulationRunId', 'sim_latest'),
-            habitatVersion=habitat_version,
-            agencyStandardApplied="NASA-STD-3001",
-            supportingReferences=[
-                DocumentReference(
-                    sourceDoc="NASA Human Integration Design Handbook (HIDH)",
-                    section="Chapter 4: Artificial Gravity Architecture"
-                )
-            ]
+        prov = ProvenanceMetadata(
+            simulationRunId=simulation_data.get("simulationRunId"), habitatVersion=habitat_version,
+            supportingReferences=[DocumentReference(sourceDoc="NASA-STD-3001 Vol 2 (general reference)")],
         )
-
-        return {
-            "title": f"Executive Review - {habitat_version}",
-            "reportMarkdown": markdown_content,
-            "provenance": provenance.dict()
-        }
+        return {"title": f"Design Review - {habitat_version}", "reportMarkdown": md, "provenance": prov.model_dump()}

@@ -1,0 +1,18 @@
+FROM node:20-alpine AS build
+RUN corepack enable
+WORKDIR /repo
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml tsconfig.json ./
+COPY packages/shared packages/shared
+COPY apps/physics-engine apps/physics-engine
+RUN pnpm install --frozen-lockfile --filter @gravityos/physics-engine...
+RUN pnpm --filter @gravityos/shared build && pnpm --filter @gravityos/physics-engine build
+
+FROM node:20-alpine
+RUN corepack enable
+WORKDIR /repo
+ENV NODE_ENV=production
+COPY --from=build /repo /repo
+USER node
+EXPOSE 4001
+WORKDIR /repo/apps/physics-engine
+CMD ["node", "dist/index.js"]

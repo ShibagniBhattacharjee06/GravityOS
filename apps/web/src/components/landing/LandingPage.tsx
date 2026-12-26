@@ -1,261 +1,217 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useHabitatStore } from '../../store/useHabitatStore';
-import { useUser } from '@clerk/nextjs';
-import { Rocket, ShieldCheck, Sparkles, ArrowRight, Play, CheckCircle2, Globe, Cpu, X, LogIn } from 'lucide-react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Radar, ScanSearch } from 'lucide-react';
+import { useAppUser as useUser } from '../../lib/auth';
+import { Destination, SynthesisResult, getDestinations, synthesize } from '../../lib/api';
+import { SpaceBackground } from './SpaceBackground';
+import { DemoVideos } from './DemoVideos';
+import { OrbitScene } from './OrbitScene';
+import { ART, FeatureCard } from './FeatureCard';
+import { Counter, Eyebrow, Gauge, StatusBadge, Tile } from '../ui/kit';
+
+const DEMO = { destination: 'MARS_SURFACE', crewSize: 6, durationDays: 500, targetG: 0.38, costPerKgUSD: 2000, designMargin: 1.25 };
+
+type Live = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; dests: Destination[]; res: SynthesisResult };
+
+const FEATURES = [
+  { title: 'Mission Designer', body: 'Pick a destination, crew and duration. Get ranked habitat designs sized for that environment, with a pre-mortem of what a first-pass design would hit.', accent: '#38bdf8', art: ART.designer },
+  { title: 'Probabilistic Risk Analysis', body: 'Thousands of seeded Monte Carlo runs show how often a design that passes on paper fails when the assumptions are wrong.', accent: '#a78bfa', art: ART.risk },
+  { title: 'Cyber-Physical Security', body: 'Attack scenarios turned into physical consequences with a computed time to critical, plus a physics-based spoof detector.', accent: '#22d3ee', art: ART.security },
+  { title: 'Design Ledger', body: 'Seal a design as a hash-chained record. Verify later that the engine still reproduces exactly the same result.', accent: '#34d399', art: ART.ledger },
+  { title: 'Mission Precedents', body: 'Real NASA, ISRO and GAO findings, each tied to the safeguard GravityOS applies and a source you can check.', accent: '#fbbf24', art: ART.precedents },
+];
 
 export const LandingPage: React.FC<{ onGetStarted: () => void }> = ({ onGetStarted }) => {
-  const { isSignedIn, user } = useUser();
-  const [showDemoModal, setShowDemoModal] = useState(false);
+  const { isSignedIn } = useUser();
+  const reduce = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const sceneY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 120]);
+  const titleY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 60]);
+  const fade = useTransform(scrollYProgress, [0, 0.9], [1, 0]);
+
+  const [live, setLive] = useState<Live>({ status: 'loading' });
+  const load = () => {
+    setLive({ status: 'loading' });
+    Promise.all([getDestinations(), synthesize(DEMO)])
+      .then(([dests, res]) => setLive({ status: 'ok', dests, res }))
+      .catch((e) => setLive({ status: 'error', message: e.message || 'Engine unreachable' }));
+  };
+  useEffect(load, []);
+
+  const best = live.status === 'ok' ? live.res.candidates.find((c) => c.id === live.res.recommendedId) : undefined;
+  const stats = live.status === 'ok' ? [
+    { label: 'Destinations modelled', value: live.dests.length },
+    { label: 'Candidate designs ranked', value: live.res.candidates.length },
+    { label: 'Monte Carlo samples run', value: live.res.candidates.reduce((a, c) => a + (c.risk?.samples ?? 0), 0) },
+    { label: 'Failure and attack scenarios checked', value: live.res.candidates.reduce((a, c) => a + c.failureModes.length + (c.security?.length ?? 0), 0) },
+    { label: 'Real incidents catalogued', value: live.res.precedents.length },
+  ] : [];
+
+  const cta = isSignedIn ? (
+    <button onClick={onGetStarted} className="btn-glow px-7 py-4 text-sm inline-flex items-center gap-2">Launch Mission Designer <ArrowRight className="w-4 h-4" /></button>
+  ) : (
+    <Link href="/sign-up" className="btn-glow px-7 py-4 text-sm inline-flex items-center gap-2">Launch Mission Designer <ArrowRight className="w-4 h-4" /></Link>
+  );
+
+  const word = 'GravityOS'.split('');
 
   return (
-    <div className="min-h-screen bg-[#090a0f] text-slate-100 font-sans selection:bg-blue-600 selection:text-white relative overflow-hidden">
-      {/* Background Ambient Glow Effects */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-blue-600/15 via-indigo-600/10 to-transparent blur-3xl pointer-events-none -z-10" />
+    <div className="relative min-h-screen bg-[#04060c] text-slate-100 font-sans selection:bg-indigo-500/40 overflow-x-clip">
+      <SpaceBackground />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[900px] grid-bg opacity-60" aria-hidden />
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[1100px] h-[600px] rounded-full bg-[radial-gradient(ellipse,rgba(79,70,229,0.22),transparent_65%)]" aria-hidden />
 
-      {/* Top Header Navbar */}
-      <header className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between border-b border-slate-800/60">
-        <div className="flex items-center gap-3 cursor-pointer" onClick={onGetStarted}>
-          <div className="w-9 h-9 rounded-2xl bg-blue-600 flex items-center justify-center text-white font-extrabold text-lg shadow-lg">
-            G
+      {/* nav */}
+      <header className="sticky top-0 z-30 backdrop-blur-xl bg-[#04060c]/60 border-b border-white/5">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+          <button onClick={onGetStarted} className="flex items-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 rounded-lg" aria-label="GravityOS home">
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 grid place-items-center font-extrabold text-[#04060c]">G</span>
+            <span className="font-extrabold tracking-tight text-white">GravityOS</span>
+          </button>
+          <nav className="hidden md:flex items-center gap-8 text-[13px] font-medium text-slate-400">
+            <a href="#live" className="hover:text-white transition-colors">Live analysis</a>
+            <a href="#features" className="hover:text-white transition-colors">Capabilities</a>
+            <a href="#demo" className="hover:text-white transition-colors">Demo</a>
+            <a href="#how" className="hover:text-white transition-colors">How it works</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            {!isSignedIn && <Link href="/sign-in" className="btn-ghost hidden sm:inline-flex px-4 py-2 text-xs">Sign in</Link>}
+            <button onClick={onGetStarted} className="btn-ghost px-4 py-2 text-xs">Open app</button>
           </div>
-          <span className="text-xl font-extrabold text-white tracking-tight">GravityOS</span>
-        </div>
-
-        <nav className="hidden md:flex items-center gap-8 text-xs font-semibold text-slate-400">
-          <a href="#features" className="hover:text-white transition-colors">Features</a>
-          <a href="#science" className="hover:text-white transition-colors">NASA Compliance</a>
-          <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-        </nav>
-
-        <div className="flex items-center gap-3">
-          {isSignedIn ? (
-            <button
-              onClick={onGetStarted}
-              className="linear-button-primary px-4 py-2.5 text-xs flex items-center gap-2"
-            >
-              <span>Go to App ({user?.firstName || 'Engineer'})</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          ) : (
-            <>
-              <Link
-                href="/sign-in"
-                className="px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1.5"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Sign In</span>
-              </Link>
-
-              <Link
-                href="/sign-up"
-                className="linear-button-primary px-4 py-2.5 text-xs flex items-center gap-2 shadow"
-              >
-                <span>Get Started</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </>
-          )}
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="max-w-5xl mx-auto px-6 pt-20 pb-16 text-center space-y-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>GravityOS 2.0 — Next-Gen Orbital CAD</span>
+      {/* hero */}
+      <section ref={heroRef} className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pt-14 sm:pt-20 pb-20 grid lg:grid-cols-[1.1fr_0.9fr] gap-10 items-center">
+        <motion.div style={{ y: titleY, opacity: fade }} className="space-y-6">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-cyan-300/20 bg-cyan-300/5 text-[12px] font-semibold text-cyan-200">
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full rounded-full bg-cyan-300 opacity-70" style={{ animation: 'ring-pulse 2s ease-out infinite' }} /><span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-300" /></span>
+            Pre-build failure analysis for space habitats
+          </motion.div>
+
+          <h1 className="text-5xl sm:text-7xl font-extrabold tracking-tight leading-[1.02]" aria-label="GravityOS">
+            <span className="sr-only">GravityOS</span>
+            <span aria-hidden className="inline-block">
+              {word.map((ch, i) => (
+                <motion.span key={i} className="inline-block text-gradient" initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.7, delay: 0.15 + i * 0.05, ease: [0.16, 1, 0.3, 1] }}>{ch}</motion.span>
+              ))}
+            </span>
+          </h1>
+          <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.7 }} className="text-xl sm:text-2xl font-semibold text-white/90 max-w-xl">
+            Find the failure before you build the habitat.
+          </motion.p>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.9 }} className="text-[15px] text-slate-400 leading-relaxed max-w-xl">
+            Tell GravityOS where the habitat is going and who lives in it. It generates candidate designs for that environment, predicts how each one fails, and fixes what it can while changes are still free.
+          </motion.p>
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 1.05 }} className="flex flex-wrap items-center gap-3 pt-2">
+            {cta}
+            <a href="#live" className="btn-ghost px-6 py-4 text-sm inline-flex items-center gap-2"><ScanSearch className="w-4 h-4" />See a live analysis</a>
+          </motion.div>
+        </motion.div>
+
+        <motion.div style={{ y: sceneY }} className="relative mx-auto w-full max-w-[520px]">
+          <OrbitScene className="w-full" />
+        </motion.div>
+      </section>
+
+      {/* live stats */}
+      <section id="live" className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pb-20 scroll-mt-20">
+        <div className="space-y-2 mb-6">
+          <Eyebrow>Live from the engine</Eyebrow>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white">Every number below is computed right now</h2>
+          <p className="text-sm text-slate-400 max-w-2xl">This page runs the real analysis for a 6-person, 500-day Mars surface mission when it loads. Nothing here is a placeholder.</p>
         </div>
 
-        <h1 className="text-5xl md:text-7xl font-extrabold text-white tracking-tight leading-[1.1]">
-          Engineering the Future of <br />
-          <span className="bg-gradient-to-r from-blue-400 via-indigo-300 to-white bg-clip-text text-transparent">
-            Artificial Gravity
-          </span>
-        </h1>
+        {live.status === 'loading' && (
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" aria-busy="true" aria-label="Running analysis">
+            {[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton h-24" />)}
+            <div className="skeleton h-56 col-span-2 lg:col-span-5" />
+          </div>
+        )}
+        {live.status === 'error' && (
+          <div role="alert" className="glass p-5 text-sm text-slate-300 flex items-center justify-between gap-4 flex-wrap">
+            <span>The analysis engine is not reachable ({live.message}). Start the backend and physics services, then retry.</span>
+            <button onClick={load} className="btn-ghost px-4 py-2 text-xs">Retry</button>
+          </div>
+        )}
+        {live.status === 'ok' && best && best.risk && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              {stats.map((s) => (
+                <div key={s.label} className="glass p-4">
+                  <div className="text-3xl font-extrabold text-white"><Counter value={s.value} /></div>
+                  <div className="text-[11px] text-slate-400 mt-1 leading-snug">{s.label}</div>
+                </div>
+              ))}
+            </div>
 
-        <p className="max-w-2xl mx-auto text-base md:text-lg text-slate-400 leading-relaxed font-normal">
-          AI-powered platform for designing, simulating, and validating artificial gravity space habitats adhering to NASA-STD-3001 bio-astronautics standards.
-        </p>
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="glass p-5 sm:p-6 grid lg:grid-cols-[1.2fr_1fr] gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 flex-wrap"><Radar className="w-4 h-4 text-cyan-300" /><Eyebrow>Recommended for Mars surface · 6 crew · 500 days</Eyebrow></div>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h3 className="text-xl font-extrabold text-white">{best.name}</h3><StatusBadge s={best.overall} />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <Tile label="Mass" value={`${best.metrics.massT} t`} />
+                  <Tile label="Delivered cost" value={`$${best.metrics.deliveredCostMUSD.toLocaleString()}M`} sub="illustrative" />
+                  <Tile label="Crew dose" value={`${best.metrics.missionDoseMSv} mSv`} />
+                  <Tile label="Power" value={best.metrics.powerStrategy === 'FISSION' ? 'Fission' : 'Solar + battery'} />
+                </div>
+                <p className="text-[13px] text-slate-300 leading-relaxed"><span className="text-amber-300 font-semibold">Pre-mortem:</span> {live.res.naive.note}</p>
+              </div>
+              <div className="flex flex-col items-center justify-center gap-4 border-t lg:border-t-0 lg:border-l border-white/5 pt-5 lg:pt-0 lg:pl-6">
+                <Gauge value={1 - best.risk.pAnyFailure} label="Robustness" sub={`Survives ${Math.round((1 - best.risk.pAnyFailure) * 100)}% of ${best.risk.samples.toLocaleString()} sampled futures`} color={best.risk.pAnyFailure < 0.05 ? '#34d399' : best.risk.pAnyFailure < 0.25 ? '#fbbf24' : '#fb7185'} />
+                <button onClick={onGetStarted} className="btn-glow px-5 py-3 text-xs inline-flex items-center gap-2">Open in Mission Designer <ArrowRight className="w-4 h-4" /></button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </section>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          {isSignedIn ? (
-            <button
-              onClick={onGetStarted}
-              className="linear-button-primary px-8 py-4 text-sm flex items-center gap-2 shadow-2xl text-base font-bold"
-            >
-              <span>Launch CAD Platform</span>
-              <ArrowRight className="w-5 h-5" />
-            </button>
-          ) : (
-            <Link
-              href="/sign-up"
-              className="linear-button-primary px-8 py-4 text-sm flex items-center gap-2 shadow-2xl text-base font-bold"
-            >
-              <span>Launch Platform Free</span>
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-          )}
-
-          <button
-            onClick={() => setShowDemoModal(true)}
-            className="px-6 py-4 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-slate-200 text-sm font-semibold flex items-center gap-2.5 transition-all shadow"
-          >
-            <Play className="w-4 h-4 fill-slate-200 text-slate-200" />
-            <span>Watch Demo Video</span>
-          </button>
+      {/* features */}
+      <section id="features" className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pb-20 scroll-mt-20">
+        <div className="space-y-2 mb-8"><Eyebrow>Capabilities</Eyebrow><h2 className="text-2xl sm:text-3xl font-extrabold text-white">One workflow, five instruments</h2></div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {FEATURES.map((f, i) => (
+            <div key={f.title} className={i === FEATURES.length - 1 ? "sm:col-span-2 lg:col-span-2 [&>*]:h-full [&>*]:w-full" : "[&>*]:h-full [&>*]:w-full"}>
+              <FeatureCard {...f} index={i} onClick={onGetStarted} />
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* Interactive Feature Cards */}
-      <section id="features" className="max-w-6xl mx-auto px-6 py-16 space-y-12">
-        <div className="text-center space-y-3">
-          <h2 className="text-3xl font-extrabold text-white tracking-tight">Built Like Linear. Powered by Physics.</h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            Everything space agencies and aerospace engineers need to validate crew comfort and structural safety.
-          </p>
-        </div>
+      <DemoVideos />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="linear-card p-6 border border-slate-800/80 space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/20 text-blue-400 flex items-center justify-center font-bold">
-              <Globe className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-white">Cinematic 3D Viewport</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Photorealistic Three.js space viewport featuring orbiting planets, realistic metallic PBR materials, sunlight, and docked Starship spacecraft.
-            </p>
-          </div>
-
-          <div className="linear-card p-6 border border-slate-800/80 space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold">
-              <Cpu className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-white">Deterministic Physics Engine</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Calculates centrifugal acceleration ($a_c = \omega^2 r$), Coriolis vectors, hydrostatic gradients, and hoop stress with IEEE 754 precision.
-            </p>
-          </div>
-
-          <div className="linear-card p-6 border border-slate-800/80 space-y-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600/20 text-emerald-400 flex items-center justify-center font-bold">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <h3 className="text-lg font-bold text-white">Engineering Copilot & Reports</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Engineering copilot referencing NASA-STD-3001 standards to generate client-ready PDF engineering reports.
-            </p>
-          </div>
-        </div>
+      {/* how */}
+      <section id="how" className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 pb-24 scroll-mt-20">
+        <div className="space-y-2 mb-8"><Eyebrow>How it works</Eyebrow><h2 className="text-2xl sm:text-3xl font-extrabold text-white">From destination to defensible design</h2></div>
+        <ol className="grid md:grid-cols-3 gap-4">
+          {[
+            ['01', 'Describe the mission', 'Destination, crew and duration. The environment brings its own radiation, darkness, dust and gravity.'],
+            ['02', 'Get designs and a pre-mortem', 'Shielding, power, radiators, tethers and rotation are sized, then every design is checked for failure modes and ranked.'],
+            ['03', 'Stress it, secure it, seal it', 'Probe it with Monte Carlo risk and attack scenarios, then seal it in the ledger so anyone can reproduce the result.'],
+          ].map(([n, t, b], i) => (
+            <motion.li key={n} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="glass p-5">
+              <div className="font-numeric text-sm text-cyan-300">{n}</div>
+              <div className="text-base font-bold text-white mt-1">{t}</div>
+              <p className="text-[13px] text-slate-400 mt-1.5 leading-relaxed">{b}</p>
+            </motion.li>
+          ))}
+        </ol>
+        <div className="mt-10 flex justify-center">{cta}</div>
       </section>
 
-      {/* Pricing Section */}
-      <section id="pricing" className="max-w-5xl mx-auto px-6 py-16 space-y-12">
-        <div className="text-center space-y-3">
-          <h2 className="text-3xl font-extrabold text-white tracking-tight">Flexible Engineering Tiers</h2>
-          <p className="text-slate-400 text-sm">Free for researchers and students. Scaled for aerospace agencies.</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="linear-card p-6 border border-slate-800/80 space-y-6">
-            <div>
-              <h4 className="text-base font-bold text-white">Research Free</h4>
-              <div className="text-2xl font-extrabold text-white mt-2">$0 <span className="text-xs text-slate-400 font-normal">/ forever</span></div>
-            </div>
-            <ul className="text-xs text-slate-300 space-y-2.5">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> 3 Active Space Projects</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> Full 3D WebGL Viewport</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> NASA-STD-3001 Checks</li>
-            </ul>
-            <Link href="/sign-up" className="block text-center w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Start Free</Link>
-          </div>
-
-          <div className="linear-card p-6 border border-blue-500/50 shadow-glow space-y-6 relative">
-            <div className="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold uppercase">Popular</div>
-            <div>
-              <h4 className="text-base font-bold text-white">Pro Aerospace</h4>
-              <div className="text-2xl font-extrabold text-white mt-2">$49 <span className="text-xs text-slate-400 font-normal">/ engineer / mo</span></div>
-            </div>
-            <ul className="text-xs text-slate-300 space-y-2.5">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> Unlimited Space Projects</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> Engineering Copilot</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> Client PDF Report Export</li>
-            </ul>
-            <Link href="/sign-up" className="block text-center w-full linear-button-primary py-2.5 text-xs font-semibold">Get Pro Access</Link>
-          </div>
-
-          <div className="linear-card p-6 border border-slate-800/80 space-y-6">
-            <div>
-              <h4 className="text-base font-bold text-white">Enterprise Agency</h4>
-              <div className="text-2xl font-extrabold text-white mt-2">Custom <span className="text-xs text-slate-400 font-normal">/ team</span></div>
-            </div>
-            <ul className="text-xs text-slate-300 space-y-2.5">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> Private Cloud Deployment</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> Dedicated RAG Vector Store</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-400" /> 24/7 SLA Engineering Support</li>
-            </ul>
-            <Link href="/sign-up" className="block text-center w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Contact Agency Sales</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="max-w-7xl mx-auto px-6 py-8 border-t border-slate-800/60 flex items-center justify-between text-xs text-slate-500 font-sans">
-        <div>© 2026 GravityOS Aerospace. All rights reserved.</div>
-        <div className="flex gap-6">
-          <a href="#features" className="hover:text-slate-400">Documentation</a>
-          <a href="#science" className="hover:text-slate-400">Physics Validation</a>
-          <a href="#privacy" className="hover:text-slate-400">Privacy</a>
+      <footer className="relative z-10 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 text-xs text-slate-500 flex flex-wrap gap-3 justify-between">
+          <span>GravityOS. Planning-level analysis: verify assumptions before any real design decision.</span>
+          <span>Results come from the physics engine; every assumption is listed in the app.</span>
         </div>
       </footer>
-
-      {/* Embedded Real HTML5 Video Player Demo Modal */}
-      {showDemoModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="max-w-4xl w-full linear-card p-6 border border-slate-800 space-y-4 bg-slate-950">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Play className="w-4 h-4 text-blue-400 fill-blue-400" />
-                <h3 className="text-base font-bold text-white">GravityOS 2.0 — Platform Overview Video</h3>
-              </div>
-              <button
-                onClick={() => setShowDemoModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Embedded Video Player */}
-            <div className="aspect-video w-full rounded-xl overflow-hidden border border-slate-800 bg-slate-900 flex items-center justify-center relative">
-              <video
-                controls
-                autoPlay
-                className="w-full h-full object-cover rounded-xl"
-                src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
-                poster="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1200&auto=format&fit=crop"
-              >
-                Your browser does not support video streaming.
-              </video>
-            </div>
-
-            <div className="flex justify-between items-center text-xs text-slate-400 font-sans pt-1">
-              <div>Demonstrating 3D Habitat Rendering, NASA-STD-3001 Simulation Engine & AI Copilot</div>
-              <button
-                onClick={() => {
-                  setShowDemoModal(false);
-                  onGetStarted();
-                }}
-                className="linear-button-primary px-4 py-2 text-xs flex items-center gap-1.5"
-              >
-                <span>Launch CAD Platform</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

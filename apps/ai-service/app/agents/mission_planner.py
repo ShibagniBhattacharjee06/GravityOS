@@ -1,34 +1,23 @@
 from app.agents.provenance import ProvenancedResponse, ProvenanceMetadata, DocumentReference
+from app.agents import physics
+
+# Planning spin rates (RPM) per mission class; lower = more comfortable but larger structure.
+MISSION_RPM = {"MARS_TRANSFER": 2.0, "LUNAR_TRANSFER": 2.0, "ORBITAL_STATION": 3.0}
+
 
 class MissionPlannerAgent:
-    """
-    Specialized AI Agent: Mission Planner
-    Formulates mission parameters & habitat specifications without directly mutating the database.
-    """
+    """Sizes a rotating habitat for a target g at a mission-class spin rate."""
+
     @staticmethod
     def plan_mission_habitat(mission_type: str, target_g: float) -> ProvenancedResponse:
-        if mission_type == "MARS_TRANSFER":
-            radius = 108.5
-            rpm = 1.77
-            rec = f"For Mars Transfer Cycler ({target_g}g), recommend a 108.5m radius tethered pod system rotating at 1.77 RPM using Kevlar-29 tethers."
-            reason = "Mars surface gravity (0.38g) combined with low rotation (< 2.0 RPM) minimizes crew transit motion sickness while preventing bone density loss."
-        else:
-            radius = 89.5
-            rpm = 3.16
-            rec = f"For {mission_type} baseline ({target_g}g), recommend an 89.5m radius rigid torus rotating at 3.16 RPM."
-            reason = "89.5m radius produces Earth-normal 1.0g surface gravity while staying under NASA's 4.0 RPM optimal comfort limit."
-
+        rpm = MISSION_RPM.get(mission_type, 3.0)
+        radius = physics.radius_for(target_g, rpm)
+        a = physics.assess(radius, rpm)
+        rec = f"For {mission_type} at {target_g} g: radius {radius:.1f} m rotating at {rpm} RPM."
+        reason = (f"r = g*9.80665/omega^2 with omega from {rpm} RPM. Head-to-foot gradient {a['gradient'] * 100:.1f}%. "
+                  + ("Limit issues: " + "; ".join(a["issues"]) + "." if a["issues"] else "Within planning limits.")
+                  + " Structure and mass are not sized here; run a physics analysis.")
         return ProvenancedResponse(
-            recommendation=rec,
-            reasoning=reason,
-            confidenceScore=0.95,
-            provenance=ProvenanceMetadata(
-                agencyStandardApplied="NASA-STD-3001 Vol 2 & ESA-AG-2023",
-                supportingReferences=[
-                    DocumentReference(
-                        sourceDoc="ESA Bio-Astronautics Guidelines",
-                        section="Section 2.1 - Target G Fractions"
-                    )
-                ]
-            )
+            recommendation=rec, reasoning=reason, confidenceScore=1.0,
+            provenance=ProvenanceMetadata(supportingReferences=[DocumentReference(sourceDoc="Planning spin-rate convention (no verified citation)")]),
         )

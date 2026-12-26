@@ -27,10 +27,10 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v3
         with:
-          version: 8
+          version: 12
 
       - name: Install Monorepo Dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Build Shared Domain Package
         run: pnpm --filter @gravityos/shared build
@@ -40,8 +40,21 @@ jobs:
           cd apps/ai-service
           pip install -r requirements.txt
 
-      - name: Run Physics Engine Unit Tests
+      - name: Build Physics Engine and Backend
+        run: pnpm --filter @gravityos/physics-engine build && pnpm --filter @gravityos/backend build
+
+      - name: Physics Engine Tests
         run: pnpm --filter @gravityos/physics-engine test
 
-      - name: Run Backend Integration & E2E Tests
+      - name: Backend Tests
         run: pnpm --filter @gravityos/backend test
+
+      - name: AI Service Tests
+        run: |
+          cd apps/ai-service
+          python -m pytest -q app
+
+      - name: Web Typecheck and Build
+        run: pnpm --filter @gravityos/web exec tsc --noEmit && pnpm --filter @gravityos/web build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk

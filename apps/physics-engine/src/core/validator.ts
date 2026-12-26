@@ -13,8 +13,8 @@ export class PhysicsValidator {
     if (!input.radiusMeters || input.radiusMeters <= 0) {
       errors.push('Habitat radius must be a positive non-zero number.');
     }
-    if (input.radiusMeters < 5.0 || input.radiusMeters > 2000.0) {
-      errors.push('Habitat radius must be between 5.0 meters and 2000.0 meters.');
+    if (input.radiusMeters < 5.0 || input.radiusMeters > 5000.0) {
+      errors.push('Habitat radius must be between 5.0 meters and 5000.0 meters.');
     }
     if (!input.rpm || input.rpm <= 0) {
       errors.push('Rotation speed RPM must be a positive non-zero number.');

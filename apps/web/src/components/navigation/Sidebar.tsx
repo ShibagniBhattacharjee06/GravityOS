@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useHabitatStore } from '../../store/useHabitatStore';
-import { LayoutDashboard, Sliders, Activity, GitCompare, BookOpen, FileText, Sparkles, Layers } from 'lucide-react';
+import { LayoutDashboard, Sliders, Activity, GitCompare, BookOpen, FileText, Sparkles, Layers, Rocket } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
   const { activeWorkspace, setActiveWorkspace, themeMode } = useHabitatStore();
@@ -10,6 +10,7 @@ export const Sidebar: React.FC = () => {
   const isDark = themeMode === 'DARK';
 
   const NAV_ITEMS = [
+    { id: 'MISSION_DESIGNER', label: 'Mission Designer', icon: Rocket },
     { id: 'DASHBOARD', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'HABITAT_DESIGNER', label: 'Habitat Designer', icon: Sliders },
     { id: 'SIMULATION_CENTER', label: 'Simulation Center', icon: Activity },
@@ -19,13 +20,25 @@ export const Sidebar: React.FC = () => {
   ];
 
   return (
-    <aside className={`w-64 border-r flex flex-col justify-between p-4 font-sans select-none transition-colors ${
+    <>
+    <nav aria-label="Workspaces" className="lg:hidden flex gap-1 overflow-x-auto p-2 border-b border-white/10 bg-[#070b14]">
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon; const on = activeWorkspace === item.id;
+        return (
+          <button key={item.id} onClick={() => setActiveWorkspace(item.id)} aria-current={on ? 'page' : undefined}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${on ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`}>
+            <Icon className="w-4 h-4" />{item.label}
+          </button>
+        );
+      })}
+    </nav>
+    <aside className={`hidden lg:flex w-64 shrink-0 border-r flex-col justify-between p-4 font-sans select-none transition-colors ${
       isDark ? 'bg-slate-950 border-slate-800/80 text-slate-200' : 'bg-slate-100 border-slate-300 text-slate-800 shadow-sm'
     }`}>
       <div className="space-y-6">
         {/* Brand Header Logo */}
         <div className="flex items-center gap-3 px-2 py-1 cursor-pointer" onClick={() => setActiveWorkspace('DASHBOARD')}>
-          <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white font-extrabold text-base shadow-md">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center text-[#04060c] font-extrabold text-base shadow-md">
             G
           </div>
           <div>
@@ -50,7 +63,7 @@ export const Sidebar: React.FC = () => {
                 onClick={() => setActiveWorkspace(item.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-md'
+                    ? 'bg-indigo-600/90 text-white shadow-md'
                     : isDark
                     ? 'text-slate-400 hover:text-white hover:bg-slate-900'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200'
@@ -77,5 +90,6 @@ export const Sidebar: React.FC = () => {
         <div className="text-[10px] text-slate-500">Physics Engine Port 4001</div>
       </div>
     </aside>
+    </>
   );
 };

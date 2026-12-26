@@ -6,6 +6,11 @@ import { UnitSystem } from './core/units.js';
 import { SimulationJobQueue } from './core/job-queue.js';
 import { OptimizationOrchestrator } from './core/optimizer-interface.js';
 import { ScenarioManager } from './core/scenario-manager.js';
+import { HabitatAnalyzer } from './core/habitat-analyzer.js';
+import { synthesize } from './core/mission-synthesizer.js';
+import { DESTINATIONS } from './core/destinations.js';
+import { simulateSpoof } from './core/security.js';
+import { z } from 'zod';
 
 const app = express();
 app.use(express.json());
@@ -52,6 +57,49 @@ app.post('/api/v1/physics/simulate', (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   }
+});
+
+// Full habitat analysis (physics + power + shielding + design checks)
+app.post('/api/v1/physics/habitat', (req: Request, res: Response) => {
+  const parsed = HabitatPhysicsInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'INVALID_INPUT', details: parsed.error.issues });
+  }
+  try {
+    return res.status(200).json(HabitatAnalyzer.analyze(parsed.data));
+  } catch (err: any) {
+    return res.status(400).json({ error: 'INVALID_INPUT', details: err.message });
+  }
+});
+
+// Destination catalogue
+app.get('/api/v1/physics/destinations', (_req: Request, res: Response) => {
+  res.json(Object.values(DESTINATIONS));
+});
+
+// Mission-driven design synthesis with failure pre-mortem
+app.post('/api/v1/physics/synthesize', (req: Request, res: Response) => {
+  try {
+    return res.status(200).json(synthesize(req.body));
+  } catch (err: any) {
+    return res.status(400).json({ error: 'INVALID_INPUT', details: err.issues ?? err.message });
+  }
+});
+
+// Physics-consistency spoof detector demo (replay attack on the RPM sensor)
+const SpoofSchema = z.object({
+  rpm: z.number().min(0.5).max(10),
+  radiusMeters: z.number().min(5).max(5000),
+  attackStart: z.number().int().min(10).max(300).default(100),
+  driftPerStep: z.number().min(0.0005).max(0.05).default(0.004),
+  steps: z.number().int().min(50).max(600).default(300),
+  seed: z.number().int().default(7),
+});
+app.post('/api/v1/security/spoof-sim', (req: Request, res: Response) => {
+  const p = SpoofSchema.safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: 'INVALID_INPUT', details: p.error.issues });
+  const unsafe = Math.min(Math.sqrt(2.5), 6 / p.data.rpm); // tether SF 2.5 and 6 RPM ceiling
+  return res.json(simulateSpoof(p.data, unsafe));
 });
 
 // Asynchronous Simulation Job Endpoint (Submits task to background queue)
@@ -127,6 +175,6 @@ app.post('/api/v1/physics/compare-scenarios', (req: Request, res: Response) => {
   }
 });
 
-app.listen(PORT, () => {
+if (process.env.NODE_ENV !== 'test') app.listen(PORT, () => {
   console.log(`[Physics & Human Factors Engine] Master Server Online on port ${PORT}`);
 });

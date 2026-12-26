@@ -5,6 +5,9 @@ import { StructuralDynamics, StructuralAnalysisOutput } from './structural.js';
 import { BioHumanFactorsEngine, BioComfortAssessment } from './human-factors.js';
 import { HabitatPhysicsInput, HabitatPhysicsOutput } from '@gravityos/shared';
 
+/** Floor-to-floor height of one pressurised deck (m). */
+export const DECK_HEIGHT_M = 3.5;
+
 export interface PowerModuleOutput {
   spinUpEnergyMJ: number; // MegaJoules to spin habitat from 0 to target RPM
   bearingFrictionLossKW: number; // Continuous parasitic friction power loss
@@ -55,7 +58,7 @@ export class MultiModulePhysicsEngine {
 
   /** Life Support Module calculations */
   private static solveLifeSupportModule(
-    crewCapacity: number = 10,
+    crewCapacity: number,
     radiusMeters: number
   ): LifeSupportModuleOutput {
     // NASA baseline: ~0.84 kg O2 per crew member per day
@@ -86,7 +89,10 @@ export class MultiModulePhysicsEngine {
       gravityModule.angularVelocityRadSec,
       input.materialKey,
       input.spokeCount,
-      input.payloadMassTons
+      input.payloadMassTons,
+      input.hullThicknessCm / 100,
+      input.cabinPressureKPa,
+      (input.deckCount * DECK_HEIGHT_M) / 2
     );
     const humanFactorsModule = BioHumanFactorsEngine.evaluateComfort(
       input.rpm,
@@ -99,7 +105,7 @@ export class MultiModulePhysicsEngine {
       gravityModule.angularVelocityRadSec,
       input.payloadMassTons
     );
-    const lifeSupportModule = this.solveLifeSupportModule(10, input.radiusMeters);
+    const lifeSupportModule = this.solveLifeSupportModule(input.crewCapacity, input.radiusMeters);
 
     const aggregatedOutput: HabitatPhysicsOutput = {
       inputs: input,
